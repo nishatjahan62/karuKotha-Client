@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import type { ReactNode } from "react";
+import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -31,7 +32,10 @@ export default function RootLayout({
       lang="en"
       className={`${hindSiliguri.variable} ${notoSerifBengali.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <Navbar />
+        {children}
+      </body>
     </html>
   );
 }
