@@ -127,7 +127,7 @@ export default function Footer() {
 
         <div className="mt-12 border-t border-[#F8F5EF]/15 pt-6 text-center">
           <p className="text-xs text-[#F8F5EF]/50">
-            © {new Date().getFullYear()} KaruKotha. All rights reserved.
+            © 2026 KaruKotha. All rights reserved.
           </p>
         </div>
       </div>
