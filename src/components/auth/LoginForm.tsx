@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -29,6 +30,12 @@ import {
 const inputClass =
   "h-12 w-full rounded-xl border border-input bg-cream-light px-4 text-sm text-charcoal shadow-soft transition-colors placeholder:text-muted-foreground/65 focus:border-terracotta focus:outline-none focus:ring-2 focus:ring-terracotta/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/15";
 
+const demoAccounts = [
+  { label: "Admin", email: "admin@karukotha.com" },
+  { label: "Seller", email: "ayesha@karukotha.com" },
+  { label: "Customer", email: "customer@karukotha.com" },
+];
+
 export function LoginForm() {
   const auth = useAuth();
   const router = useRouter();
@@ -51,6 +58,7 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
 
   const googleSignInUrl = getGoogleSignInUrl();
+
   const registerHref = safeNext
     ? `/register?next=${encodeURIComponent(safeNext)}`
     : "/register";
@@ -80,6 +88,13 @@ export function LoginForm() {
   const notice = formError
     ? { type: "error" as const, text: formError }
     : queryNotice;
+
+  function handleDemoAccount(email: string) {
+    setEmail(email);
+    setPassword("");
+    setErrors({});
+    setFormError(null);
+  }
 
   if (auth.status === "loading") {
     return (
@@ -115,10 +130,16 @@ export function LoginForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     if (submitting) return;
 
     setFormError(null);
-    const input = { email: email.trim(), password };
+
+    const input = {
+      email: email.trim(),
+      password,
+    };
+
     const nextErrors = validateLogin(input);
     setErrors(nextErrors);
 
@@ -128,11 +149,15 @@ export function LoginForm() {
 
     try {
       const user = await auth.login(input);
+
       router.replace(resolvePostLoginPath(safeNext, user.role));
     } catch (error) {
       if (error instanceof ApiError) {
         setFormError(error.message);
-        if (error.status === 401) setPassword("");
+
+        if (error.status === 401) {
+          setPassword("");
+        }
       } else {
         setFormError(
           "Unable to reach the server. Please check your connection and try again.",
@@ -145,6 +170,26 @@ export function LoginForm() {
 
   return (
     <div>
+      {/* Demo Accounts */}
+      <div className="mb-5 rounded-xl border border-border bg-cream-light p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Demo Accounts
+        </p>
+
+        <div className="grid grid-cols-3 gap-2">
+          {demoAccounts.map((account) => (
+            <button
+              key={account.email}
+              type="button"
+              onClick={() => handleDemoAccount(account.email)}
+              className="rounded-lg border border-border bg-background px-2 py-2.5 text-xs font-semibold text-charcoal transition-colors hover:border-terracotta hover:text-terracotta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {account.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {notice && (
           <div
@@ -168,10 +213,12 @@ export function LoginForm() {
                 strokeWidth={1.9}
               />
             )}
+
             <p>{notice.text}</p>
           </div>
         )}
 
+        {/* Email */}
         <div>
           <label
             htmlFor="login-email"
@@ -179,12 +226,14 @@ export function LoginForm() {
           >
             Email address
           </label>
+
           <div className="relative mt-2">
             <Mail
               aria-hidden="true"
               className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               strokeWidth={1.75}
             />
+
             <input
               id="login-email"
               name="email"
@@ -194,15 +243,21 @@ export function LoginForm() {
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
-                setErrors((current) => ({ ...current, email: undefined }));
+                setErrors((current) => ({
+                  ...current,
+                  email: undefined,
+                }));
                 setFormError(null);
               }}
               aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "login-email-error" : undefined}
+              aria-describedby={
+                errors.email ? "login-email-error" : undefined
+              }
               placeholder="you@example.com"
               className={`${inputClass} pl-11`}
             />
           </div>
+
           {errors.email && (
             <p
               id="login-email-error"
@@ -213,6 +268,7 @@ export function LoginForm() {
           )}
         </div>
 
+        {/* Password */}
         <div>
           <label
             htmlFor="login-password"
@@ -220,12 +276,14 @@ export function LoginForm() {
           >
             Password
           </label>
+
           <div className="relative mt-2">
             <Lock
               aria-hidden="true"
               className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               strokeWidth={1.75}
             />
+
             <input
               id="login-password"
               name="password"
@@ -234,7 +292,10 @@ export function LoginForm() {
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
-                setErrors((current) => ({ ...current, password: undefined }));
+                setErrors((current) => ({
+                  ...current,
+                  password: undefined,
+                }));
                 setFormError(null);
               }}
               aria-invalid={Boolean(errors.password)}
@@ -244,6 +305,7 @@ export function LoginForm() {
               placeholder="Enter your password"
               className={`${inputClass} pl-11 pr-12`}
             />
+
             <button
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
@@ -266,6 +328,7 @@ export function LoginForm() {
               )}
             </button>
           </div>
+
           {errors.password && (
             <p
               id="login-password-error"
@@ -276,6 +339,7 @@ export function LoginForm() {
           )}
         </div>
 
+        {/* Submit */}
         <button
           type="submit"
           disabled={submitting}
@@ -296,11 +360,14 @@ export function LoginForm() {
         </button>
       </form>
 
+      {/* Google Sign In */}
       <div className="my-6 flex items-center gap-3">
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
+
         <span className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           or continue with
         </span>
+
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
 
@@ -314,6 +381,7 @@ export function LoginForm() {
         </a>
       ) : null}
 
+      {/* Register Link */}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New to KaruKotha?{" "}
         <Link
