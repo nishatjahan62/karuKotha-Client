@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import "./globals.css";
 import Footer from "@/components/layout/Footer";
+import { CartProvider } from "@/components/cart/CartProvider";
 
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
@@ -36,10 +37,13 @@ export default function RootLayout({
     >
       <body>
         <AuthProvider>
+          <CartProvider>
           <Navbar />
           {children}
           <Footer/>
+          </CartProvider>
         </AuthProvider>
+
       </body>
     </html>
   );
