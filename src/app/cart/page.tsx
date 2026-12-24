@@ -324,13 +324,13 @@ export default function CartPage() {
               checkout.
             </p>
 
-            <button
-              type="button"
-              disabled
-              className="mt-6 flex h-12 w-full cursor-not-allowed items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-60"
-            >
-              Checkout — Coming Next
-            </button>
+           
+            <Link
+  href="/checkout"
+  className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-terracotta-dark"
+>
+  Proceed to Checkout
+</Link>
 
             <Link
               href="/products"
