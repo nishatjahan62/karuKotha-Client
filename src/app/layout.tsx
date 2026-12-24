@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import type { ReactNode } from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import "./globals.css";
 import Footer from "@/components/layout/Footer";
 
@@ -34,9 +35,11 @@ export default function RootLayout({
       className={`${hindSiliguri.variable} ${notoSerifBengali.variable}`}
     >
       <body>
-        <Navbar />
-        {children}
-        <Footer/>
+        <AuthProvider>
+          <Navbar />
+          {children}
+          <Footer/>
+        </AuthProvider>
       </body>
     </html>
   );
