@@ -69,3 +69,19 @@ export function getGoogleSignInUrl(): string | null {
     return null;
   }
 }
+export async function createGoogleLinkTicket(
+  token: string,
+): Promise<{ ticket: string }> {
+  return apiFetch<{ ticket: string }>('/auth/google/link/ticket', {
+    method: 'POST',
+    token,
+  });
+}
+
+export function getGoogleLinkUrl(ticket: string): string {
+  const url = new URL(`${getApiBaseUrl()}/auth/google/link`);
+
+  url.searchParams.set('ticket', ticket);
+
+  return url.toString();
+}

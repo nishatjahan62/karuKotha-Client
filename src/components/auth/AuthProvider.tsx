@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -17,6 +16,8 @@ import {
   fetchCurrentUser,
   loginCustomer,
   registerCustomer,
+  createGoogleLinkTicket,
+  getGoogleLinkUrl,
 } from "@/lib/auth-api";
 import {
   AUTH_STORAGE_KEY,
@@ -43,6 +44,7 @@ interface AuthContextValue {
   readonly register: (input: RegisterInput) => Promise<AuthUser>;
   readonly login: (input: LoginInput) => Promise<AuthUser>;
   readonly loginWithGoogleCode: (code: string) => Promise<AuthUser>;
+  readonly linkGoogleAccount: () => Promise<void>;
   readonly refreshUser: () => Promise<AuthUser | null>;
   readonly logout: () => void;
 }
@@ -234,6 +236,19 @@ export function AuthProvider({
     [establishSession],
   );
 
+  // Start Google account linking without replacing the current session.
+  const linkGoogleAccount = useCallback(async () => {
+    const current = sessionRef.current;
+
+    if (!current || !isSessionValid(current)) {
+      throw new Error("Please log in again before connecting Google.");
+    }
+
+    const { ticket } = await createGoogleLinkTicket(current.accessToken);
+
+    window.location.assign(getGoogleLinkUrl(ticket));
+  }, []);
+
   // Fetch the latest authenticated user information.
   const refreshUser = useCallback(async () => {
     const current = sessionRef.current;
@@ -277,6 +292,7 @@ export function AuthProvider({
       register,
       login,
       loginWithGoogleCode,
+      linkGoogleAccount,
       refreshUser,
       logout,
     }),
@@ -287,6 +303,7 @@ export function AuthProvider({
       register,
       login,
       loginWithGoogleCode,
+      linkGoogleAccount,
       refreshUser,
       logout,
     ],

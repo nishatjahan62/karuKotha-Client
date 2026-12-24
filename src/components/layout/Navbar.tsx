@@ -166,18 +166,6 @@ export function Navbar() {
               </>
             )}
 
-            <Link
-              href="/products"
-              aria-label="Search products"
-              onClick={closeMenu}
-              className={iconLinkClass}
-            >
-              <Search
-                aria-hidden="true"
-                className="size-5"
-                strokeWidth={1.75}
-              />
-            </Link>
             <button
               type="button"
               aria-label={
