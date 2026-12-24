@@ -1,14 +1,13 @@
 "use client";
 
-import { Menu, Search, ShoppingCart, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Shop", href: "/shop" },
-  { label: "Categories", href: "/categories" },
-  { label: "About", href: "/about" },
+  { label: "Shop", href: "/products" },
+  { label: "About", href: "/#about" },
 ] as const;
 
 const MOBILE_MENU_ID = "mobile-navigation";
@@ -17,8 +16,6 @@ const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const iconLinkClass = `inline-flex size-10 items-center justify-center rounded-full text-charcoal transition-colors duration-200 hover:bg-cream-dark hover:text-terracotta ${focusRing}`;
-
-const loginButtonClass = `items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-soft transition-all duration-200 hover:bg-terracotta-dark hover:shadow-raised active:scale-[0.98] ${focusRing}`;
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -90,8 +87,8 @@ export function Navbar() {
 
           <div className="flex items-center justify-self-end gap-0.5 sm:gap-1">
             <Link
-              href="/search"
-              aria-label="Search"
+              href="/products"
+              aria-label="Search products"
               onClick={closeMenu}
               className={iconLinkClass}
             >
@@ -100,25 +97,6 @@ export function Navbar() {
                 className="size-5"
                 strokeWidth={1.75}
               />
-            </Link>
-            <Link
-              href="/cart"
-              aria-label="Shopping cart"
-              onClick={closeMenu}
-              className={iconLinkClass}
-            >
-              <ShoppingCart
-                aria-hidden="true"
-                className="size-5"
-                strokeWidth={1.75}
-              />
-            </Link>
-            <Link
-              href="/login"
-              onClick={closeMenu}
-              className={`ml-2 hidden h-10 lg:inline-flex ${loginButtonClass}`}
-            >
-              Login
             </Link>
             <button
               type="button"
@@ -172,13 +150,6 @@ export function Navbar() {
                   </li>
                 ))}
               </ul>
-              <Link
-                href="/login"
-                onClick={closeMenu}
-                className={`mt-4 flex h-12 w-full ${loginButtonClass}`}
-              >
-                Login
-              </Link>
             </nav>
           </div>
         </>
