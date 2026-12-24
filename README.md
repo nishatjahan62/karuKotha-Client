@@ -1,32 +1,115 @@
-# KaruKotha Client
+# KaruKotha — Frontend
 
-Frontend for KaruKotha, an online handicraft marketplace. Built with Next.js (App Router), TypeScript, Tailwind CSS, and ESLint.
+**Every Craft Has a Story.**
 
-## Getting Started
+KaruKotha is a handmade crafts marketplace that connects customers with traditional Bangladeshi artisans. This repository contains the frontend application.
 
-Requires Node.js 20.9 or newer.
+## Overview
+
+The frontend provides a responsive marketplace experience where customers can explore handmade products, browse categories, view product details, create accounts, and purchase products securely.
+
+## Tech Stack
+
+- Next.js (App Router)
+- React
+- TypeScript
+- Tailwind CSS
+- Lucide React
+- Stripe Checkout
+- Cloudinary (product images)
+
+## Features
+
+### Authentication
+- Customer registration and login
+- Google Sign-in integration
+- Persistent authentication session
+- Role-based dashboard redirection
+- Logout functionality
+
+### Marketplace
+- Browse handmade products
+- Explore product categories
+- Product search and filtering
+- Sorting and pagination
+- Product details page
+- Product image gallery
+
+### Shopping & Payments
+- Add to Cart
+- Buy Now
+- Checkout process
+- Stripe Checkout integration
+- Order confirmation
+
+### User Experience
+- Responsive design
+- Reusable UI components
+- Loading and error states
+- SEO metadata
+
+## Project Structure
+
+```text
+src/
+├── app/
+│   ├── (auth)/
+│   ├── products/
+│   ├── dashboard/
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── auth/
+│   ├── home/
+│   ├── layout/
+│   ├── products/
+│   └── ui/
+├── constants/
+├── data/
+├── lib/
+└── types/
+```
+
+*The structure above is a high-level overview; actual routes may differ.*
+
+## Environment Variables
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+```
+
+Add other public configuration variables only when required by the implemented features.
+
+## Installation
 
 ```bash
+git clone <frontend-repository-url>
+cd karuKotha-client
 npm install
+```
+
+## Run Locally
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Scripts
+## Build
 
-- `npm run dev` — start the development server
-- `npm run build` — create a production build
-- `npm run start` — serve the production build
-- `npm run lint` — run ESLint
+```bash
+npm run build
+```
 
-## Structure
+## Backend
 
-- `src/app/layout.tsx` — root layout and metadata
-- `src/app/page.tsx` — home route
-- `src/app/globals.css` — global styles and Tailwind CSS entry
-- `next.config.ts` — Next.js configuration
-- `tsconfig.json` — TypeScript configuration and `@/*` path alias
-- `eslint.config.mjs` — ESLint flat configuration
+The frontend communicates with the KaruKotha backend through REST APIs.
 
-To learn more, see the [Next.js documentation](https://nextjs.org/docs).
+Backend Repository: <backend-repository-url>
+
+---
+
+**KaruKotha — Celebrating Handmade Heritage.**
