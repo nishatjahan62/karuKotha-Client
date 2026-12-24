@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -15,6 +16,7 @@ import {
   exchangeGoogleAuthCode,
   fetchCurrentUser,
   loginCustomer,
+  registerCustomer,
 } from "@/lib/auth-api";
 import {
   AUTH_STORAGE_KEY,
@@ -29,6 +31,7 @@ import type {
   AuthSession,
   AuthUser,
   LoginInput,
+  RegisterInput,
 } from "@/types/auth";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
@@ -37,6 +40,7 @@ interface AuthContextValue {
   readonly user: AuthUser | null;
   readonly status: AuthStatus;
   readonly sessionExpired: boolean;
+  readonly register: (input: RegisterInput) => Promise<AuthUser>;
   readonly login: (input: LoginInput) => Promise<AuthUser>;
   readonly loginWithGoogleCode: (code: string) => Promise<AuthUser>;
   readonly refreshUser: () => Promise<AuthUser | null>;
@@ -45,10 +49,15 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { readonly children: ReactNode }) {
+export function AuthProvider({
+  children,
+}: {
+  readonly children: ReactNode;
+}) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [sessionExpired, setSessionExpired] = useState(false);
+
   const sessionRef = useRef<AuthSession | null>(null);
 
   const applySession = useCallback((next: AuthSession | null) => {
@@ -72,11 +81,13 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     [applySession],
   );
 
+  // Restore the existing session when the app loads.
   useEffect(() => {
     let cancelled = false;
 
     const initialize = async () => {
       await Promise.resolve();
+
       if (cancelled) return;
 
       const stored = readStoredSession();
@@ -91,9 +102,14 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
 
       try {
         const user = await fetchCurrentUser(stored.accessToken);
+
         if (cancelled) return;
 
-        const next = { accessToken: stored.accessToken, user };
+        const next = {
+          accessToken: stored.accessToken,
+          user,
+        };
+
         if (!isSessionValid(next)) {
           expireSession();
           return;
@@ -128,11 +144,13 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     };
   }, [applySession, expireSession]);
 
+  // Automatically expire the session when its access token expires.
   useEffect(() => {
     if (!session) return;
 
     const expiresAt = getTokenExpiry(session.accessToken);
     const delay = expiresAt === null ? 0 : expiresAt - Date.now();
+
     const timeoutId = window.setTimeout(
       expireSession,
       delay <= 0 ? 0 : Math.min(delay, 2_147_483_647),
@@ -141,6 +159,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     return () => window.clearTimeout(timeoutId);
   }, [expireSession, session]);
 
+  // Handle unauthorized API responses.
   useEffect(() => {
     const handleUnauthorized = () => {
       if (!sessionRef.current) return;
@@ -148,23 +167,47 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     };
 
     window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+
     return () =>
       window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
   }, [expireSession]);
 
+  // Keep sessions synchronized across browser tabs.
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== AUTH_STORAGE_KEY && event.key !== null) return;
 
       const stored = readStoredSession();
+
       applySession(stored);
-      if (stored) setSessionExpired(false);
+
+      if (stored) {
+        setSessionExpired(false);
+      }
     };
 
     window.addEventListener("storage", handleStorage);
+
     return () => window.removeEventListener("storage", handleStorage);
   }, [applySession]);
 
+  // Register a customer and immediately establish an authenticated session.
+  const register = useCallback(
+    async (input: RegisterInput) => {
+      const next = await registerCustomer({
+        name: input.name.trim(),
+        email: input.email.trim(),
+        password: input.password,
+      });
+
+      establishSession(next);
+
+      return next.user;
+    },
+    [establishSession],
+  );
+
+  // Sign in with email and password.
   const login = useCallback(
     async (input: LoginInput) => {
       const next = await loginCustomer({
@@ -173,29 +216,41 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       });
 
       establishSession(next);
+
       return next.user;
     },
     [establishSession],
   );
 
+  // Sign in after exchanging the Google OAuth authorization code.
   const loginWithGoogleCode = useCallback(
     async (code: string) => {
       const next = await exchangeGoogleAuthCode(code);
+
       establishSession(next);
+
       return next.user;
     },
     [establishSession],
   );
 
+  // Fetch the latest authenticated user information.
   const refreshUser = useCallback(async () => {
     const current = sessionRef.current;
+
     if (!current) return null;
 
     try {
       const user = await fetchCurrentUser(current.accessToken);
-      const next = { accessToken: current.accessToken, user };
+
+      const next = {
+        accessToken: current.accessToken,
+        user,
+      };
+
       writeStoredSession(next);
       applySession(next);
+
       return user;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -207,6 +262,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     }
   }, [applySession, expireSession]);
 
+  // Sign out and clear the stored session.
   const logout = useCallback(() => {
     clearStoredSession();
     setSessionExpired(false);
@@ -218,19 +274,21 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       user: session?.user ?? null,
       status,
       sessionExpired,
+      register,
       login,
       loginWithGoogleCode,
       refreshUser,
       logout,
     }),
     [
+      session,
+      status,
+      sessionExpired,
+      register,
       login,
       loginWithGoogleCode,
-      logout,
       refreshUser,
-      session,
-      sessionExpired,
-      status,
+      logout,
     ],
   );
 

@@ -14,7 +14,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ApiError } from "@/lib/api";
-import { registerCustomer } from "@/lib/auth-api";
 import {
   getSafeRedirectPath,
   resolvePostLoginPath,
@@ -84,61 +83,60 @@ export function RegisterForm() {
       </div>
     );
   }
+async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  if (submitting) return;
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submitting) return;
+  setFormError(null);
 
-    setFormError(null);
-    const input = {
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      confirmPassword,
-    };
-    const nextErrors = validateRegister(input);
-    setErrors(nextErrors);
+  const input = {
+    name: name.trim(),
+    email: email.trim(),
+    password,
+    confirmPassword,
+  };
 
-    if (
-      nextErrors.name ||
-      nextErrors.email ||
-      nextErrors.password ||
-      nextErrors.confirmPassword
-    ) {
-      return;
-    }
+  const nextErrors = validateRegister(input);
+  setErrors(nextErrors);
 
-    setSubmitting(true);
-
-    try {
-      await registerCustomer({
-        name: input.name,
-        email: input.email,
-        password: input.password,
-      });
-
-      const params = new URLSearchParams({
-        registered: "1",
-        email: input.email,
-      });
-      if (safeNext) params.set("next", safeNext);
-
-      router.replace(`/login?${params.toString()}`);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        setFormError(error.message);
-        if (error.status === 409) {
-          setErrors((current) => ({ ...current, email: error.message }));
-        }
-      } else {
-        setFormError(
-          "Unable to reach the server. Please check your connection and try again.",
-        );
-      }
-    } finally {
-      setSubmitting(false);
-    }
+  if (
+    nextErrors.name ||
+    nextErrors.email ||
+    nextErrors.password ||
+    nextErrors.confirmPassword
+  ) {
+    return;
   }
+
+  setSubmitting(true);
+
+  try {
+    const user = await auth.register({
+      name: input.name,
+      email: input.email,
+      password: input.password,
+    });
+
+    router.replace(resolvePostLoginPath(safeNext, user.role));
+  } catch (error) {
+    if (error instanceof ApiError) {
+      setFormError(error.message);
+
+      if (error.status === 409) {
+        setErrors((current) => ({
+          ...current,
+          email: error.message,
+        }));
+      }
+    } else {
+      setFormError(
+        "Unable to reach the server. Please check your connection and try again.",
+      );
+    }
+  } finally {
+    setSubmitting(false);
+  }
+}
 
   return (
     <div>
@@ -303,7 +301,7 @@ export function RegisterForm() {
             id="register-password-hint"
             className="mt-1.5 text-xs text-muted-foreground"
           >
-            Use at least 8 characters and up to 72 bytes.
+            Use at least 8 characters.
           </p>
           {errors.password && (
             <p

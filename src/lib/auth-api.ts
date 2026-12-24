@@ -1,3 +1,4 @@
+
 import { apiFetch, getApiBaseUrl } from "@/lib/api";
 import type {
   AuthSession,
@@ -17,13 +18,16 @@ interface SessionResponse {
 
 export async function registerCustomer(
   input: RegisterInput,
-): Promise<AuthUser> {
-  const data = await apiFetch<UserResponse>("/auth/register", {
+): Promise<AuthSession> {
+  const data = await apiFetch<SessionResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
 
-  return data.user;
+  return {
+    accessToken: data.accessToken,
+    user: data.user,
+  };
 }
 
 export async function loginCustomer(

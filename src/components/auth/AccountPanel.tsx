@@ -147,21 +147,8 @@ export function AccountPanel() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 py-4 last:pb-0">
-                <Fingerprint
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-terracotta"
-                  strokeWidth={1.75}
-                />
-                <div className="min-w-0">
-                  <dt className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                    User ID
-                  </dt>
-                  <dd className="mt-1 break-all font-mono text-xs leading-6 text-charcoal">
-                    {user.id}
-                  </dd>
-                </div>
-              </div>
+             
+               
             </dl>
 
             {statusMessage && (
@@ -212,28 +199,7 @@ export function AccountPanel() {
             </div>
           </section>
 
-          <aside className="rounded-2xl border border-border/80 bg-card p-6 shadow-soft sm:p-7">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-forest/10 text-forest">
-              <ShieldCheck
-                aria-hidden="true"
-                className="size-5"
-                strokeWidth={1.75}
-              />
-            </span>
-            <h2 className="mt-4 font-display text-2xl font-semibold text-charcoal">
-              Session security
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              You are signed in with a short-lived access token stored only in
-              this browser. Your session is revalidated with the server when
-              the app loads, and expired or unauthorized sessions are cleared
-              automatically.
-            </p>
-            <p className="mt-4 rounded-xl border border-border bg-cream-light px-4 py-3 text-xs leading-6 text-muted-foreground">
-              Signing out removes the token from this browser. On shared
-              devices, always sign out when you finish.
-            </p>
-          </aside>
+        
         </div>
       </div>
     </main>
