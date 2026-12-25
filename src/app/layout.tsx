@@ -7,6 +7,7 @@ import "./globals.css";
 import Footer from "@/components/layout/Footer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { Toaster } from "sonner";
+import AppChrome from "@/components/layout/AppChrome";
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
   subsets: ["bengali", "latin"],
@@ -38,8 +39,7 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <CartProvider>
-          <Navbar />
-          {children}
+           <AppChrome>{children}</AppChrome>
            <Toaster
     position="top-right"
     richColors
@@ -47,7 +47,7 @@ export default function RootLayout({
     duration={3000}
     expand={false}
   />
-          <Footer/>
+      
           </CartProvider>
         </AuthProvider>
 
