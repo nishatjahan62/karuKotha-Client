@@ -1,187 +1,525 @@
+
 "use client";
 
 import {
+  AlertCircle,
   ArrowRight,
-  ShieldCheck,
+  Box,
+  CheckCircle,
+  Clock,
+  CreditCard,
+  Package,
   ShoppingBag,
-  Sparkles,
-  Store,
-  type LucideIcon,
+  ShoppingCart,
+  TrendingUp,
+  Users,
 } from "lucide-react";
-import Link from "next/link";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge } from "@/components/ui/badge";
-import { ROLE_LABEL, type UserRole } from "@/types/auth";
 
-interface DashboardConfig {
-  readonly eyebrow: string;
-  readonly title: string;
-  readonly description: string;
-  readonly icon: LucideIcon;
-  readonly capabilities: readonly {
-    readonly title: string;
-    readonly description: string;
-  }[];
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { useAuth } from "@/components/auth/AuthProvider";
+import { apiFetch } from "@/lib/api";
+import { readStoredSession } from "@/lib/auth-storage";
+
+import type {
+  AdminDashboardData,
+  CustomerDashboardData,
+  DashboardData,
+  DashboardOrder,
+  SellerDashboardData,
+} from "@/types/dashboard";
+
+// Step 1: Format currency
+function formatMoney(value: string | number) {
+  return `BDT ${Number(value).toLocaleString("en-BD", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
-const DASHBOARD_CONFIG: Record<UserRole, DashboardConfig> = {
-  CUSTOMER: {
-    eyebrow: "Customer Dashboard",
-    title: "Your handmade finds start here.",
-    description:
-      "Explore traditional and contemporary crafts, keep your profile details current, and manage your KaruKotha experience.",
-    icon: ShoppingBag,
-    capabilities: [
-      {
-        title: "Discover crafts",
-        description:
-          "Browse handmade products from independent artisans and small businesses.",
-      },
-      {
-        title: "Customer orders",
-        description:
-          "Your customer account is ready for order tracking and checkout flows.",
-      },
-      {
-        title: "Profile & session",
-        description:
-          "Review your account details and keep your signed-in session secure.",
-      },
-    ],
-  },
-  SELLER: {
-    eyebrow: "Seller Dashboard",
-    title: "Share your craft with KaruKotha.",
-    description:
-      "This role-protected space is reserved for seller accounts managing handmade products and customer orders.",
-    icon: Store,
-    capabilities: [
-      {
-        title: "Product management",
-        description:
-          "Seller access can create and maintain handmade product listings.",
-      },
-      {
-        title: "Seller orders",
-        description:
-          "Track incoming orders and update fulfilment status for your pieces.",
-      },
-      {
-        title: "Profile & session",
-        description:
-          "Review your account details and keep your signed-in session secure.",
-      },
-    ],
-  },
-  ADMIN: {
-    eyebrow: "Admin Dashboard",
-    title: "Oversee the KaruKotha marketplace.",
-    description:
-      "This protected area is reserved for administrators with marketplace management responsibilities.",
-    icon: ShieldCheck,
-    capabilities: [
-      {
-        title: "User management",
-        description:
-          "Review customer and seller accounts across the marketplace.",
-      },
-      {
-        title: "Product moderation",
-        description:
-          "Keep product listings accurate, active, and ready for customers.",
-      },
-      {
-        title: "Order monitoring",
-        description:
-          "Follow marketplace orders and support smooth fulfilment.",
-      },
-    ],
-  },
-};
+// Step 2: Format dates
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
-export function RoleDashboard({ role }: { readonly role: UserRole }) {
-  const { user } = useAuth();
-  if (!user) return null;
+// Step 3: Get a status count
+function getStatusCount(
+  items: { status: string; count: number }[],
+  status: string,
+) {
+  return items.find((item) => item.status === status)?.count ?? 0;
+}
 
-  const config = DASHBOARD_CONFIG[role];
-  const Icon = config.icon;
-
+// Step 4: Dashboard statistic card
+function StatCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+}: {
+  title: string;
+  value: string | number;
+  description: string;
+  icon: React.ElementType;
+}) {
   return (
-    <main className="bg-cream px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-border/80 bg-card shadow-raised">
-        <div className="relative overflow-hidden bg-forest px-6 py-8 text-cream-light sm:px-10 sm:py-10">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-16 size-48 rounded-full border border-sand/25"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 right-24 size-52 rounded-full bg-forest-light/50 blur-2xl"
-          />
+    <div className="rounded-xl border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-muted-foreground">
+          {title}
+        </p>
 
-          <div className="relative">
-            <Badge
-              variant="outline"
-              className="h-7 border-sand/40 bg-sand/10 px-3.5 text-[0.6875rem] font-semibold tracking-[0.16em] text-sand uppercase"
-            >
-              <Sparkles aria-hidden="true" className="size-3" />
-              {config.eyebrow}
-            </Badge>
-
-            <h1 className="mt-4 max-w-2xl font-display text-3xl leading-tight font-medium tracking-[-0.02em] text-cream-light sm:text-4xl">
-              {config.title}
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-cream-light/75 sm:text-base">
-              {config.description}
-            </p>
-
-            <p className="mt-5 text-xs font-medium tracking-[0.12em] text-cream-light/60 uppercase">
-              Signed in as {user.name} · {ROLE_LABEL[role]}
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 p-6 sm:grid-cols-3 sm:p-8 lg:p-10">
-          {config.capabilities.map((capability) => (
-            <article
-              key={capability.title}
-              className="rounded-2xl border border-border/80 bg-cream-light p-5 shadow-soft"
-            >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-terracotta/10 text-terracotta">
-                <Icon
-                  aria-hidden="true"
-                  className="size-5"
-                  strokeWidth={1.75}
-                />
-              </span>
-              <h2 className="mt-4 font-display text-lg font-semibold text-charcoal">
-                {capability.title}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {capability.description}
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-border px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-10">
-          <p className="text-sm text-muted-foreground">
-            This protected area is available to {ROLE_LABEL[role]} accounts.
-          </p>
-          <Link
-            href="/account"
-            className="inline-flex items-center gap-2 self-start text-sm font-semibold text-terracotta underline-offset-4 transition-colors hover:text-terracotta-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto"
-          >
-            View account details
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4"
-              strokeWidth={1.75}
-            />
-          </Link>
+        <div className="rounded-lg bg-primary/10 p-2 text-primary">
+          <Icon size={19} />
         </div>
       </div>
-    </main>
+
+      <h3 className="mt-4 text-2xl font-bold">{value}</h3>
+
+      <p className="mt-1 text-xs text-muted-foreground">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+// Step 5: Status card
+function StatusCard({
+  title,
+  count,
+}: {
+  title: string;
+  count: number;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-lg border p-4">
+      <span className="text-sm font-medium">{title}</span>
+
+      <span className="rounded-md bg-muted px-3 py-1 text-sm font-semibold">
+        {count}
+      </span>
+    </div>
+  );
+}
+
+// Step 6: Recent orders component
+function RecentOrders({
+  orders,
+  showCustomer = false,
+}: {
+  orders: DashboardOrder[];
+  showCustomer?: boolean;
+}) {
+  if (!orders.length) {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center">
+        <ShoppingBag className="mx-auto mb-3 text-muted-foreground" />
+
+        <p className="font-medium">No orders yet</p>
+
+        <p className="mt-1 text-sm text-muted-foreground">
+          Recent orders will appear here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="divide-y">
+        {orders.map((order) => (
+          <div
+            key={order.id}
+            className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <p className="font-medium">
+                Order #{order.id.slice(-8)}
+              </p>
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                {formatDate(order.createdAt)}
+              </p>
+
+              {showCustomer && order.customer && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {order.customer.name}
+                </p>
+              )}
+
+              <p className="mt-1 text-xs text-muted-foreground">
+                {order.items.length} product(s)
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 sm:justify-end">
+              <span className="text-sm font-semibold">
+                {formatMoney(order.totalAmount)}
+              </span>
+
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                {order.status}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Step 7: Dashboard component
+export default function RoleDashboard() {
+  const { user } = useAuth();
+
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Step 8: Fetch dashboard data based on user role
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDashboard() {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
+      // Step 9: Read the current access token
+      const session = readStoredSession();
+
+      if (!session) {
+        setError("Your session has expired. Please log in again.");
+        setLoading(false);
+        return;
+      }
+
+      // Step 10: Select the correct endpoint
+      const endpoint =
+        user.role === "ADMIN"
+          ? "/admin/dashboard"
+          : user.role === "SELLER"
+            ? "/dashboard/seller"
+            : "/dashboard/customer";
+
+      try {
+        // Step 11: Request dashboard statistics
+        const result = await apiFetch<DashboardData>(endpoint, {
+          token: session.accessToken,
+        });
+
+        if (!cancelled) {
+          setData(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load dashboard data.",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadDashboard();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Step 12: Show loading state
+  if (loading) {
+    return (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <p className="text-sm text-muted-foreground">
+          Loading dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  // Step 13: Show error state
+  if (error) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6">
+        <div className="flex items-center gap-2 text-destructive">
+          <AlertCircle size={20} />
+          <p className="font-semibold">Dashboard unavailable</p>
+        </div>
+
+        <p className="mt-2 text-sm text-muted-foreground">
+          {error}
+        </p>
+      </div>
+    );
+  }
+
+  if (!user || !data) return null;
+
+  // Step 14: Render admin dashboard
+  if (user.role === "ADMIN") {
+    const admin = data as AdminDashboardData;
+
+    return (
+      <div className="space-y-8">
+        <div>
+          <p className="text-sm text-muted-foreground">Admin overview</p>
+          <h1 className="mt-1 text-2xl font-bold">
+            Welcome, {user.name}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Monitor your marketplace activity and performance.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            title="Total Users"
+            value={admin.users.total}
+            description="All registered users"
+            icon={Users}
+          />
+
+          <StatCard
+            title="Total Products"
+            value={admin.products.total}
+            description="All marketplace products"
+            icon={Package}
+          />
+
+          <StatCard
+            title="Total Orders"
+            value={admin.orders.total}
+            description="All marketplace orders"
+            icon={ShoppingCart}
+          />
+
+          <StatCard
+            title="Total Revenue"
+            value={formatMoney(admin.revenue)}
+            description="Completed payments"
+            icon={TrendingUp}
+          />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Users by Role</h2>
+
+            <div className="space-y-3">
+              {admin.users.byRole.map((item) => (
+                <StatusCard
+                  key={item.status}
+                  title={item.status}
+                  count={item.count}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Products by Status</h2>
+
+            <div className="space-y-3">
+              {admin.products.byStatus.map((item) => (
+                <StatusCard
+                  key={item.status}
+                  title={item.status}
+                  count={item.count}
+                />
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="mb-4 font-semibold">Orders by Status</h2>
+
+            <div className="space-y-3">
+              {admin.orders.byStatus.map((item) => (
+                <StatusCard
+                  key={item.status}
+                  title={item.status}
+                  count={item.count}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 15: Render seller dashboard
+  if (user.role === "SELLER") {
+    const seller = data as SellerDashboardData;
+
+    return (
+      <div className="space-y-8">
+        <div>
+          <p className="text-sm text-muted-foreground">Seller overview</p>
+          <h1 className="mt-1 text-2xl font-bold">
+            Welcome, {user.name}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Track your products, orders and sales.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            title="My Products"
+            value={seller.products.total}
+            description="Your total products"
+            icon={Package}
+          />
+
+          <StatCard
+            title="Active Products"
+            value={seller.products.active}
+            description="Currently listed products"
+            icon={CheckCircle}
+          />
+
+          <StatCard
+            title="Low Stock"
+            value={seller.products.lowStock}
+            description="Products with stock ≤ 5"
+            icon={Box}
+          />
+
+          <StatCard
+            title="Completed Sales"
+            value={formatMoney(seller.sales)}
+            description="Your completed product sales"
+            icon={TrendingUp}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <StatCard
+            title="Total Orders"
+            value={seller.orders.total}
+            description="Orders containing your products"
+            icon={ShoppingCart}
+          />
+
+          <StatCard
+            title="Inactive Products"
+            value={seller.products.inactive}
+            description="Your inactive products"
+            icon={Clock}
+          />
+        </div>
+
+        <section className="rounded-xl border bg-card p-5">
+          <h2 className="mb-4 font-semibold">Order Status</h2>
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {seller.orders.byStatus.map((item) => (
+              <StatusCard
+                key={item.status}
+                title={item.status}
+                count={item.count}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Recent Orders</h2>
+
+            <Link
+              href="/seller/orders"
+              className="flex items-center gap-1 text-sm font-medium text-primary"
+            >
+              View all <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          <RecentOrders
+            orders={seller.recentOrders}
+            showCustomer
+          />
+        </section>
+      </div>
+    );
+  }
+
+  // Step 16: Render customer dashboard
+  const customer = data as CustomerDashboardData;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <p className="text-sm text-muted-foreground">Customer overview</p>
+        <h1 className="mt-1 text-2xl font-bold">
+          Welcome, {user.name}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Track your orders and purchases.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <StatCard
+          title="My Orders"
+          value={customer.orders.total}
+          description="Your total orders"
+          icon={ShoppingBag}
+        />
+
+        <StatCard
+          title="Total Spending"
+          value={formatMoney(customer.spending)}
+          description="Completed payments"
+          icon={CreditCard}
+        />
+      </div>
+
+      <section className="rounded-xl border bg-card p-5">
+        <h2 className="mb-4 font-semibold">Order Status</h2>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {customer.orders.byStatus.map((item) => (
+            <StatusCard
+              key={item.status}
+              title={item.status}
+              count={item.count}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Recent Orders</h2>
+
+          <Link
+            href="/customer/orders"
+            className="flex items-center gap-1 text-sm font-medium text-primary"
+          >
+            View all <ArrowRight size={15} />
+          </Link>
+        </div>
+
+        <RecentOrders orders={customer.recentOrders} />
+      </section>
+    </div>
   );
 }
