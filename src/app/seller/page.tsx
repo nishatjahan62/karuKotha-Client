@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import { RoleDashboard } from "@/components/auth/RoleDashboard";
+import RoleDashboard  from "@/components/auth/RoleDashboard";
 
 export const metadata: Metadata = {
   title: "Seller Dashboard | KaruKotha",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function SellerDashboardPage() {
   return (
     <ProtectedRoute allowedRoles={["SELLER"]}>
-      <RoleDashboard role="SELLER" />
+      <RoleDashboard />
     </ProtectedRoute>
   );
 }
