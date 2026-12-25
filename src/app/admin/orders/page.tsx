@@ -1,3 +1,11 @@
+
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import OrderManagement from "@/components/dashboard/OrderManagement";
+
 export default function AdminOrdersPage() {
-  return <main>Admin Orders Management</main>;
+  return (
+    <ProtectedRoute allowedRoles={["ADMIN"]}>
+      <OrderManagement role="ADMIN" />
+    </ProtectedRoute>
+  );
 }

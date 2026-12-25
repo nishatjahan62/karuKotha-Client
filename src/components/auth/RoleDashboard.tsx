@@ -17,6 +17,7 @@ import {
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { ElementType } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { apiFetch } from "@/lib/api";
@@ -30,7 +31,7 @@ import type {
   SellerDashboardData,
 } from "@/types/dashboard";
 
-// Step 1: Format currency
+// Format currency values.
 function formatMoney(value: string | number) {
   return `BDT ${Number(value).toLocaleString("en-BD", {
     minimumFractionDigits: 2,
@@ -38,7 +39,7 @@ function formatMoney(value: string | number) {
   })}`;
 }
 
-// Step 2: Format dates
+// Format dates for dashboard display.
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-BD", {
     day: "numeric",
@@ -47,15 +48,7 @@ function formatDate(value: string) {
   });
 }
 
-// Step 3: Get a status count
-function getStatusCount(
-  items: { status: string; count: number }[],
-  status: string,
-) {
-  return items.find((item) => item.status === status)?.count ?? 0;
-}
-
-// Step 4: Dashboard statistic card
+// Reusable dashboard statistic card.
 function StatCard({
   title,
   value,
@@ -65,7 +58,7 @@ function StatCard({
   title: string;
   value: string | number;
   description: string;
-  icon: React.ElementType;
+  icon: ElementType;
 }) {
   return (
     <div className="rounded-xl border bg-card p-5 shadow-sm">
@@ -88,7 +81,7 @@ function StatCard({
   );
 }
 
-// Step 5: Status card
+// Reusable status count card.
 function StatusCard({
   title,
   count,
@@ -107,7 +100,7 @@ function StatusCard({
   );
 }
 
-// Step 6: Recent orders component
+// Display recent orders.
 function RecentOrders({
   orders,
   showCustomer = false,
@@ -152,8 +145,9 @@ function RecentOrders({
                 </p>
               )}
 
+              {/* Items may not be included in every dashboard response. */}
               <p className="mt-1 text-xs text-muted-foreground">
-                {order.items.length} product(s)
+                {order.items?.length ?? 0} product(s)
               </p>
             </div>
 
@@ -173,7 +167,7 @@ function RecentOrders({
   );
 }
 
-// Step 7: Dashboard component
+// Main role-based dashboard.
 export default function RoleDashboard() {
   const { user } = useAuth();
 
@@ -181,7 +175,7 @@ export default function RoleDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Step 8: Fetch dashboard data based on user role
+  // Fetch dashboard data according to the authenticated user's role.
   useEffect(() => {
     let cancelled = false;
 
@@ -194,7 +188,6 @@ export default function RoleDashboard() {
       setLoading(true);
       setError(null);
 
-      // Step 9: Read the current access token
       const session = readStoredSession();
 
       if (!session) {
@@ -203,7 +196,6 @@ export default function RoleDashboard() {
         return;
       }
 
-      // Step 10: Select the correct endpoint
       const endpoint =
         user.role === "ADMIN"
           ? "/admin/dashboard"
@@ -212,7 +204,6 @@ export default function RoleDashboard() {
             : "/dashboard/customer";
 
       try {
-        // Step 11: Request dashboard statistics
         const result = await apiFetch<DashboardData>(endpoint, {
           token: session.accessToken,
         });
@@ -235,14 +226,17 @@ export default function RoleDashboard() {
       }
     }
 
-    void loadDashboard();
+    // Run after the effect setup to avoid synchronous state updates.
+    const timer = window.setTimeout(() => {
+      void loadDashboard();
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [user]);
 
-  // Step 12: Show loading state
   if (loading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">
@@ -253,7 +247,6 @@ export default function RoleDashboard() {
     );
   }
 
-  // Step 13: Show error state
   if (error) {
     return (
       <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6">
@@ -271,17 +264,21 @@ export default function RoleDashboard() {
 
   if (!user || !data) return null;
 
-  // Step 14: Render admin dashboard
+  // Admin dashboard.
   if (user.role === "ADMIN") {
     const admin = data as AdminDashboardData;
 
     return (
       <div className="space-y-8">
-        <div>
-          <p className="text-sm text-muted-foreground">Admin overview</p>
+        <div className="text-center">
+          <p className="text-sm text-muted-foreground">
+            Admin overview
+          </p>
+
           <h1 className="mt-1 text-2xl font-bold">
             Welcome, {user.name}
           </h1>
+
           <p className="mt-2 text-sm text-muted-foreground">
             Monitor your marketplace activity and performance.
           </p>
@@ -324,8 +321,8 @@ export default function RoleDashboard() {
             <div className="space-y-3">
               {admin.users.byRole.map((item) => (
                 <StatusCard
-                  key={item.status}
-                  title={item.status}
+                  key={item.role}
+                  title={item.role}
                   count={item.count}
                 />
               ))}
@@ -360,21 +357,30 @@ export default function RoleDashboard() {
             </div>
           </section>
         </div>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Recent Orders</h2>
+          <RecentOrders orders={admin.recentOrders ?? []} showCustomer />
+        </section>
       </div>
     );
   }
 
-  // Step 15: Render seller dashboard
+  // Seller dashboard.
   if (user.role === "SELLER") {
     const seller = data as SellerDashboardData;
 
     return (
       <div className="space-y-8">
-        <div>
-          <p className="text-sm text-muted-foreground">Seller overview</p>
+        <div className="text-center">
+          <p className="text-sm text-muted-foreground">
+            Seller overview
+          </p>
+
           <h1 className="mt-1 text-2xl font-bold">
             Welcome, {user.name}
           </h1>
+
           <p className="mt-2 text-sm text-muted-foreground">
             Track your products, orders and sales.
           </p>
@@ -453,7 +459,7 @@ export default function RoleDashboard() {
           </div>
 
           <RecentOrders
-            orders={seller.recentOrders}
+            orders={seller.recentOrders ?? []}
             showCustomer
           />
         </section>
@@ -461,16 +467,20 @@ export default function RoleDashboard() {
     );
   }
 
-  // Step 16: Render customer dashboard
+  // Customer dashboard.
   const customer = data as CustomerDashboardData;
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-sm text-muted-foreground">Customer overview</p>
+      <div className="text-center">
+        <p className="text-sm text-muted-foreground">
+          Customer overview
+        </p>
+
         <h1 className="mt-1 text-2xl font-bold">
           Welcome, {user.name}
         </h1>
+
         <p className="mt-2 text-sm text-muted-foreground">
           Track your orders and purchases.
         </p>
@@ -518,7 +528,7 @@ export default function RoleDashboard() {
           </Link>
         </div>
 
-        <RecentOrders orders={customer.recentOrders} />
+        <RecentOrders orders={customer.recentOrders ?? []} />
       </section>
     </div>
   );
