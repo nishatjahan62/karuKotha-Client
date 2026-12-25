@@ -1,13 +1,16 @@
+
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Hind_Siliguri, Noto_Serif_Bengali } from "next/font/google";
 import type { ReactNode } from "react";
-import { Navbar } from "@/components/layout/Navbar";
+
 import { AuthProvider } from "@/components/auth/AuthProvider";
-import "./globals.css";
-import Footer from "@/components/layout/Footer";
 import { CartProvider } from "@/components/cart/CartProvider";
-import { Toaster } from "sonner";
 import AppChrome from "@/components/layout/AppChrome";
+import { Toaster } from "sonner";
+
+import "./globals.css";
+
 const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
   subsets: ["bengali", "latin"],
@@ -39,18 +42,19 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <CartProvider>
-           <AppChrome>{children}</AppChrome>
-           <Toaster
-    position="top-right"
-    richColors
-    closeButton
-    duration={3000}
-    expand={false}
-  />
-      
+            <Suspense fallback={null}>
+              <AppChrome>{children}</AppChrome>
+            </Suspense>
+
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              duration={3000}
+              expand={false}
+            />
           </CartProvider>
         </AuthProvider>
-
       </body>
     </html>
   );
