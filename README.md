@@ -1,78 +1,124 @@
-# KaruKotha — Frontend
+# KaruKotha — Handmade Crafts Marketplace
 
-**Every Craft Has a Story.**
+> A full-stack marketplace to discover and buy handmade crafts from Bangladeshi artisans.
 
-KaruKotha is a handmade crafts marketplace that connects customers with traditional Bangladeshi artisans. This repository contains the frontend application.
+## 🌐 Live Demo
 
-## Overview
+- **Frontend:** https://karu-kotha-client.vercel.app
+- **Backend API:** https://karukotha-server.onrender.com/api
 
-The frontend provides a responsive marketplace experience where customers can explore handmade products, browse categories, view product details, create accounts, and purchase products securely.
+## 📸 Preview
 
-## Tech Stack
+![KaruKotha Preview](./public/images/KaruKotha.png)
 
-- Next.js (App Router)
-- React
-- TypeScript
-- Tailwind CSS
-- Lucide React
-- Stripe Checkout
-- Cloudinary (product images)
+## ✨ Features
 
-## Features
+### 🔐 Authentication & Authorization
+- Register and log in using email and password.
+- Sign in with Google OAuth.
+- Link a Google account from the account page.
+- Role-based access for Customers, Sellers, and Admins.
+- Protected routes based on user roles.
 
-### Authentication
-- Customer registration and login
-- Google Sign-in integration
-- Persistent authentication session
-- Role-based dashboard redirection
-- Logout functionality
+### 🛍️ Product Discovery
+- Browse handmade products from different categories.
+- Search products by keyword.
+- Filter products by category and price range.
+- Sort products by available criteria.
+- Navigate product listings with server-side pagination.
+- View product details, images, specifications, seller information, and stock availability.
 
-### Marketplace
-- Browse handmade products
-- Explore product categories
-- Product search and filtering
-- Sorting and pagination
-- Product details page
-- Product image gallery
+### 🛒 Shopping Cart & Checkout
+- Add products to the shopping cart.
+- Update product quantities and remove items.
+- View cart items and order totals.
+- Check product availability before checkout.
+- Create orders and proceed to Stripe Checkout.
+- View payment success or cancellation status.
 
-### Shopping & Payments
-- Add to Cart
-- Buy Now
-- Checkout process
-- Stripe Checkout integration
-- Order confirmation
+### 👤 User Account
+- View profile information and account role.
+- Connect a Google account.
+- Access role-specific dashboards.
+- Sign out securely.
 
-### User Experience
-- Responsive design
-- Reusable UI components
-- Loading and error states
-- SEO metadata
+### 📊 Role-Based Dashboards
+- Separate dashboard experiences for Customers, Sellers, and Admins.
+- Access features according to assigned user roles.
 
-## Project Structure
+### 🎨 User Experience
+- Responsive design for mobile, tablet, and desktop.
+- Interactive navigation and mobile menu.
+- Toast notifications for important actions.
+- Loading indicators and skeleton loaders.
+- Empty states and error messages.
+
+## 🛠️ Tech Stack
+
+### Frontend
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 (App Router) | React framework |
+| React 19 | UI library |
+| TypeScript | Type safety |
+| Tailwind CSS 4 | Styling |
+| Radix UI / shadcn | UI components |
+| Lucide React / React Icons | Icon libraries |
+| Sonner | Toast notifications |
+| Fetch API | HTTP requests |
+
+## 📁 Project Structure
 
 ```text
-src/
-├── app/
-│   ├── (auth)/
-│   ├── products/
-│   ├── dashboard/
-│   ├── layout.tsx
-│   └── page.tsx
-├── components/
-│   ├── auth/
-│   ├── home/
-│   ├── layout/
-│   ├── products/
-│   └── ui/
-├── constants/
-├── data/
-├── lib/
-└── types/
+karuKotha-client/
+├── public/
+│   └── images/
+├── src/
+│   ├── app/
+│   │   ├── account/
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── cart/
+│   │   ├── checkout/
+│   │   ├── customer/
+│   │   ├── login/
+│   │   ├── payment/
+│   │   ├── products/
+│   │   ├── register/
+│   │   └── seller/
+│   ├── components/
+│   │   ├── auth/
+│   │   ├── cart/
+│   │   ├── home/
+│   │   ├── layout/
+│   │   ├── products/
+│   │   └── ui/
+│   ├── constants/
+│   ├── data/
+│   ├── lib/
+│   └── types/
+└── package.json
 ```
 
-*The structure above is a high-level overview; actual routes may differ.*
+## 🚀 Getting Started
 
-## Environment Variables
+### Prerequisites
+
+- Node.js 20+
+- npm
+- Git
+- Running KaruKotha backend API
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/nishatjahan62/karuKotha-Client.git
+cd karuKotha-Client
+npm install
+```
+
+### 2. Configure Environment
 
 Create a `.env.local` file in the project root:
 
@@ -80,36 +126,43 @@ Create a `.env.local` file in the project root:
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
 ```
 
-Add other public configuration variables only when required by the implemented features.
-
-## Installation
-
-```bash
-git clone <frontend-repository-url>
-cd karuKotha-client
-npm install
-```
-
-## Run Locally
+### 3. Run the Development Server
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000 in your browser.
 
-## Build
+For backend setup, visit the [KaruKotha Server Repository](https://github.com/nishatjahan62/karuKotha-Server).
 
-```bash
-npm run build
-```
+## 🔗 API Overview
 
-## Backend
+The frontend communicates with the backend REST API.
 
-The frontend communicates with the KaruKotha backend through REST APIs.
+Main API modules:
 
-Backend Repository: <backend-repository-url>
+- Authentication
+- Categories
+- Products
+- Cart
+- Orders
+- Payments
+
+## 🌍 Deployment
+
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database:** PostgreSQL
+
+For backend configuration and deployment instructions, visit the [KaruKotha Server Repository](https://github.com/nishatjahan62/karuKotha-Server).
+
+## 👨‍💻 Author
+
+**Nishat Jahan** — Full Stack Developer
+
+- GitHub: [@nishatjahan62](https://github.com/nishatjahan62)
 
 ---
 
-**KaruKotha — Celebrating Handmade Heritage.**
+**KaruKotha — Every Craft Has a Story.**
