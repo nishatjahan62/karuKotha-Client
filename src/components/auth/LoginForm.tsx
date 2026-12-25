@@ -2,8 +2,6 @@
 "use client";
 
 import {
-  AlertCircle,
-  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
@@ -14,6 +12,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { FcGoogle } from "react-icons/fc";
+import { toast } from "sonner";
+
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ApiError } from "@/lib/api";
 import { getGoogleSignInUrl } from "@/lib/auth-api";
@@ -31,9 +31,21 @@ const inputClass =
   "h-12 w-full rounded-xl border border-input bg-cream-light px-4 text-sm text-charcoal shadow-soft transition-colors placeholder:text-muted-foreground/65 focus:border-terracotta focus:outline-none focus:ring-2 focus:ring-terracotta/20 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/15";
 
 const demoAccounts = [
-  { label: "Admin", email: "admin@karukotha.com" },
-  { label: "Seller", email: "ayesha@karukotha.com" },
-  { label: "Customer", email: "customer@karukotha.com" },
+  {
+    label: "Admin",
+    email: process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? "",
+    password: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? "",
+  },
+  {
+    label: "Seller",
+    email: process.env.NEXT_PUBLIC_DEMO_SELLER_EMAIL ?? "",
+    password: process.env.NEXT_PUBLIC_DEMO_SELLER_PASSWORD ?? "",
+  },
+  {
+    label: "Customer",
+    email: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_EMAIL ?? "",
+    password: process.env.NEXT_PUBLIC_DEMO_CUSTOMER_PASSWORD ?? "",
+  },
 ];
 
 export function LoginForm() {
@@ -43,10 +55,13 @@ export function LoginForm() {
 
   const nextParam = searchParams.get("next");
   const safeNext = getSafeRedirectPath(nextParam);
+
   const registered = searchParams.get("registered") === "1";
   const loggedOut = searchParams.get("loggedOut") === "1";
+
   const expired =
     searchParams.get("expired") === "1" || auth.sessionExpired;
+
   const oauthError = searchParams.get("oauthError");
   const initialEmail = searchParams.get("email") ?? "";
 
@@ -54,7 +69,6 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<LoginFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const googleSignInUrl = getGoogleSignInUrl();
@@ -63,37 +77,51 @@ export function LoginForm() {
     ? `/register?next=${encodeURIComponent(safeNext)}`
     : "/register";
 
+  // Handle query-based notifications
+  useEffect(() => {
+    if (oauthError) {
+      toast.error("Google sign-in failed", {
+        description: getOAuthErrorMessage(oauthError),
+      });
+    } else if (expired) {
+      toast.info("Session expired", {
+        description: "Please sign in again.",
+      });
+    } else if (registered) {
+      toast.success("Account created successfully", {
+        description: "Sign in to continue.",
+      });
+    } else if (loggedOut) {
+      toast.success("Signed out successfully");
+    }
+  }, [oauthError, expired, registered, loggedOut]);
+
+  // Redirect authenticated users
   useEffect(() => {
     if (auth.status === "authenticated" && auth.user) {
       router.replace(resolvePostLoginPath(safeNext, auth.user.role));
     }
   }, [auth.status, auth.user, router, safeNext]);
 
-  const queryNotice = oauthError
-    ? { type: "error" as const, text: getOAuthErrorMessage(oauthError) }
-    : expired
-      ? {
-          type: "error" as const,
-          text: "Your session has expired. Please sign in again.",
-        }
-      : registered
-        ? {
-            type: "success" as const,
-            text: "Your account has been created. Sign in to continue.",
-          }
-        : loggedOut
-          ? { type: "success" as const, text: "You have been signed out." }
-          : null;
+  function handleDemoAccount(
+    account: (typeof demoAccounts)[number],
+  ) {
+    if (!account.email || !account.password) {
+      toast.error("Demo account unavailable", {
+        description:
+          "Demo credentials are not configured. Please try another sign-in method.",
+      });
+      return;
+    }
 
-  const notice = formError
-    ? { type: "error" as const, text: formError }
-    : queryNotice;
-
-  function handleDemoAccount(email: string) {
-    setEmail(email);
-    setPassword("");
+    setEmail(account.email);
+    setPassword(account.password);
+    setShowPassword(false);
     setErrors({});
-    setFormError(null);
+
+    toast.success(`${account.label} demo account selected`, {
+      description: "Click Sign in to continue.",
+    });
   }
 
   if (auth.status === "loading") {
@@ -133,8 +161,6 @@ export function LoginForm() {
 
     if (submitting) return;
 
-    setFormError(null);
-
     const input = {
       email: email.trim(),
       password,
@@ -150,18 +176,25 @@ export function LoginForm() {
     try {
       const user = await auth.login(input);
 
+      toast.success("Login successful!", {
+        description: "Redirecting to your dashboard...",
+      });
+
       router.replace(resolvePostLoginPath(safeNext, user.role));
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.message);
+        toast.error("Login failed", {
+          description: error.message,
+        });
 
         if (error.status === 401) {
           setPassword("");
         }
       } else {
-        setFormError(
-          "Unable to reach the server. Please check your connection and try again.",
-        );
+        toast.error("Connection error", {
+          description:
+            "Unable to reach the server. Please check your connection and try again.",
+        });
       }
     } finally {
       setSubmitting(false);
@@ -179,10 +212,11 @@ export function LoginForm() {
         <div className="grid grid-cols-3 gap-2">
           {demoAccounts.map((account) => (
             <button
-              key={account.email}
+              key={account.label}
               type="button"
-              onClick={() => handleDemoAccount(account.email)}
-              className="rounded-lg border border-border bg-background px-2 py-2.5 text-xs font-semibold text-charcoal transition-colors hover:border-terracotta hover:text-terracotta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              disabled={submitting}
+              onClick={() => handleDemoAccount(account)}
+              className="rounded-lg border border-border bg-background px-2 py-2.5 text-xs font-semibold text-charcoal transition-colors hover:border-terracotta hover:text-terracotta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               {account.label}
             </button>
@@ -191,33 +225,6 @@ export function LoginForm() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {notice && (
-          <div
-            role={notice.type === "error" ? "alert" : "status"}
-            className={
-              notice.type === "error"
-                ? "flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm leading-6 text-destructive"
-                : "flex items-start gap-2.5 rounded-xl border border-forest/20 bg-forest/5 px-4 py-3 text-sm leading-6 text-forest"
-            }
-          >
-            {notice.type === "error" ? (
-              <AlertCircle
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-                strokeWidth={1.9}
-              />
-            ) : (
-              <CheckCircle2
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
-                strokeWidth={1.9}
-              />
-            )}
-
-            <p>{notice.text}</p>
-          </div>
-        )}
-
         {/* Email */}
         <div>
           <label
@@ -247,7 +254,6 @@ export function LoginForm() {
                   ...current,
                   email: undefined,
                 }));
-                setFormError(null);
               }}
               aria-invalid={Boolean(errors.email)}
               aria-describedby={
@@ -296,7 +302,6 @@ export function LoginForm() {
                   ...current,
                   password: undefined,
                 }));
-                setFormError(null);
               }}
               aria-invalid={Boolean(errors.password)}
               aria-describedby={
