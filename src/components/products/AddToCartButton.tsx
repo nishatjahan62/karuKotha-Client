@@ -2,8 +2,8 @@
 "use client";
 
 import { Check, Loader2, ShoppingBag } from "lucide-react";
-import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
@@ -25,23 +25,23 @@ export function AddToCartButton({
   const searchParams = useSearchParams();
 
   const { user, status } = useAuth();
-  const { addItem } = useCart();
+  const { addItem, cart } = useCart();
 
-  const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!added) return;
-
-    const timeout = window.setTimeout(() => setAdded(false), 2200);
-    return () => window.clearTimeout(timeout);
-  }, [added]);
+  const isInCart =
+    cart?.items.some((item) => item.productId === productId) ?? false;
 
   async function handleAddToCart() {
     setError(null);
 
     if (status === "loading") return;
+
+    if (isInCart) {
+      router.push("/cart");
+      return;
+    }
 
     if (status !== "authenticated") {
       const currentPath = `${pathname}${
@@ -61,7 +61,6 @@ export function AddToCartButton({
 
     try {
       await addItem(productId, quantity);
-      setAdded(true);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to add this product.",
@@ -73,10 +72,8 @@ export function AddToCartButton({
 
   const label = loading
     ? "Adding..."
-    : added
-      ? quantity > 1
-        ? `Added ${quantity} to Cart`
-        : "Added to Cart"
+    : isInCart
+      ? "Added to Cart"
       : "Add to Cart";
 
   return (
@@ -86,25 +83,22 @@ export function AddToCartButton({
         disabled={loading || status === "loading"}
         onClick={handleAddToCart}
         className={cn(
-          "h-11 gap-2 rounded-full px-5 text-sm font-semibold shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-raised active:translate-y-0 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          added
+          "h-11 gap-2 rounded-full px-5 text-sm font-semibold shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-raised active:translate-y-0 active:scale-[0.98]",
+          isInCart
             ? "bg-forest text-primary-foreground hover:bg-forest-dark"
             : "bg-primary text-primary-foreground hover:bg-terracotta-dark",
           className,
         )}
       >
         {loading ? (
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-        ) : added ? (
-          <Check aria-hidden="true" className="size-4" strokeWidth={2.25} />
+          <Loader2 className="size-4 animate-spin" />
+        ) : isInCart ? (
+          <Check className="size-4" />
         ) : (
-          <ShoppingBag
-            aria-hidden="true"
-            className="size-4"
-            strokeWidth={1.9}
-          />
+          <ShoppingBag className="size-4" />
         )}
-        <span aria-live="polite">{label}</span>
+
+        <span>{label}</span>
       </Button>
 
       {error && (
