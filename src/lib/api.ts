@@ -23,6 +23,7 @@ export interface ApiFetchOptions extends RequestInit {
   token?: string | null;
 }
 
+// STEP 1: Get the configured backend URL.
 export function getApiBaseUrl(): string {
   if (!API_BASE_URL) {
     throw new Error("NEXT_PUBLIC_API_URL is not configured");
@@ -31,6 +32,7 @@ export function getApiBaseUrl(): string {
   return API_BASE_URL.replace(/\/+$/, "");
 }
 
+// STEP 2: Send API requests with authentication and proper body handling.
 export async function apiFetch<T>(
   endpoint: string,
   options: ApiFetchOptions = {},
@@ -38,21 +40,28 @@ export async function apiFetch<T>(
   const { token, headers, ...requestInit } = options;
   const requestHeaders = new Headers(headers);
 
-  if (!requestHeaders.has("Content-Type")) {
+  // STEP 3: Detect FormData so the browser can set its multipart boundary.
+  const isFormData =
+    typeof FormData !== "undefined" && requestInit.body instanceof FormData;
+
+  // STEP 4: Set JSON content type only for non-FormData requests.
+  if (!isFormData && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json");
   }
 
+  // STEP 5: Attach the access token when available.
   if (token) {
     requestHeaders.set("Authorization", `Bearer ${token}`);
   }
 
+  // STEP 6: Send the request without using stale cached data.
   const response = await fetch(`${getApiBaseUrl()}${endpoint}`, {
     ...requestInit,
     headers: requestHeaders,
-    // Avoid serving stale product and category data.
     cache: "no-store",
   });
 
+  // STEP 7: Parse the backend response.
   let result: ApiEnvelope;
 
   try {
@@ -64,6 +73,7 @@ export async function apiFetch<T>(
     );
   }
 
+  // STEP 8: Handle unsuccessful responses.
   if (!response.ok || result.success === false) {
     if (response.status === 401 && token) {
       notifyUnauthorizedSession();
@@ -79,5 +89,6 @@ export async function apiFetch<T>(
     );
   }
 
+  // STEP 9: Return the response data.
   return result.data as T;
 }
