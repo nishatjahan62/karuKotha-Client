@@ -153,7 +153,7 @@ export default function PaymentSuccessContent() {
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           {displayStatus === "success" ? (
             <Link
-              href="/orders"
+              href="/customer/orders"
               className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-sm font-semibold text-primary-foreground transition-colors hover:bg-terracotta-dark"
             >
               View My Orders
